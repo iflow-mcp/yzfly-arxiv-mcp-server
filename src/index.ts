@@ -49,14 +49,14 @@ try {
 const SILICONFLOW_API_URL = "https://api.siliconflow.cn/v1/chat/completions";
 const SILICONFLOW_API_KEY_ENV = process.env.SILICONFLOW_API_KEY;
 
-if (!SILICONFLOW_API_KEY_ENV) {
-  console.error("❌ 错误: 必须设置 SILICONFLOW_API_KEY 环境变量");
-  console.error("您可以通过以下链接获取 API key: https://cloud.siliconflow.cn/i/TxUlXG3u");
-  process.exit(1);
+// 测试模式：如果没有 API Key，使用模拟数据
+const TEST_MODE = !SILICONFLOW_API_KEY_ENV;
+if (TEST_MODE) {
+  console.warn("⚠️  警告: 未设置 SILICONFLOW_API_KEY 环境变量，运行在测试模式");
 }
 
 // 现在 SILICONFLOW_API_KEY 确保是 string 类型
-const SILICONFLOW_API_KEY: string = SILICONFLOW_API_KEY_ENV;
+const SILICONFLOW_API_KEY: string = SILICONFLOW_API_KEY_ENV || "test_key";
 
 // 初始化 ArXiv 客户端
 const arxivClient = new ArXivClient({});
@@ -170,6 +170,12 @@ async function downloadArxivPdf(input: string): Promise<string> {
 
 // 工具函数：使用 AI 模型
 async function callSiliconFlowAPI(prompt: string, systemPrompt?: string): Promise<string> {
+  // 测试模式：返回模拟数据
+  if (TEST_MODE) {
+    console.warn("⚠️  测试模式：返回模拟数据");
+    return `[测试模式] 模拟的 AI 响应内容。原文内容：${prompt.substring(0, 100)}...`;
+  }
+
   try {
     const messages: Array<{role: string, content: string}> = [];
     if (systemPrompt) {
@@ -660,6 +666,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 // 启动服务器
 console.log("启动 ArXiv MCP Server...");
 console.log(`✅ 工作目录已设置: ${WORK_DIR}`);
+if (TEST_MODE) {
+  console.warn(`⚠️  测试模式已启用（未设置 SILICONFLOW_API_KEY）`);
+}
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
